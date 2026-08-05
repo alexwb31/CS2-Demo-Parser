@@ -27,3 +27,6 @@ htmlcov/
 # OS cruft
 .DS_Store
 Thumbs.db
+
+# CS2 Demo files
+*.dem
