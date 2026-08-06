@@ -5,4 +5,4 @@
 
 WIP: environment setup complete, parsing not yet implemented.
 
-- TODO: Everything
+- TODO: Add support for tracking stats regarding clutches and grenades
