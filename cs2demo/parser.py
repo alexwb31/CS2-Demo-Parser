@@ -25,9 +25,10 @@ def load_demo(path):
 
 
 def main():
-    dem = load_demo(input("enter a path to a demo file: "))
-    print(dem)
-
+    
+    # dem = load_demo(input("enter a path to a demo file: "))
+    # print(dem)
+    pass
 
 if __name__ == "__main__":
     main()
