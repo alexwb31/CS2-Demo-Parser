@@ -1,8 +1,5 @@
-from cs2demo.cli import main
-
-def main():
-    pass
+from cs2demo.cli import main as cli
 
 
 if __name__ == "__main__":
-    main()
+    cli()
