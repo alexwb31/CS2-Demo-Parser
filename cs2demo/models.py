@@ -1,7 +1,6 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 
-
-@dataclass
+@dataclass (kw_only=True, frozen=True)
 class PlayerData:
     """Class to track client stats pulled from a demo."""
     #Basic Info and Stats
@@ -14,16 +13,31 @@ class PlayerData:
     deaths: int
     total_dmg: int
     rounds_played: int 
-    adr: int
+    adr: float
     not_hltv_rating: float
     kast: float
     #Opening duels
-    openers_won: int
-    openers_lost: int
-    total_openers: int
     rounds_openers_won: list [int]
     rounds_openers_lost: list [int]
-    rounds_openers: list [int]
+
+    @property
+    def openers_won(self) -> int:
+        return len(self.rounds_openers_won)
+
+    @property
+    def openers_lost(self) -> int:
+        return len(self.rounds_openers_lost)
+    
+    @property
+    def openers_attempted(self) -> int:
+        return self.openers_won + self.openers_lost
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["openers_won"] = self.openers_won
+        data["openers_lost"] = self.openers_lost
+        data["openers_attempted"] = self.openers_attempted
+        return data
 
 """
     TODO: Currently not tracking this data, would like to eventually.
@@ -43,5 +57,4 @@ class PlayerData:
     molotov_damage: int
     smoke_grenade_throws: int
     flash_grenade_throws: int
-    
 """
