@@ -1,3 +1,5 @@
+from cs2demo.cli import main
+
 def main():
     pass
 
