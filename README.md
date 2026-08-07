@@ -1,6 +1,5 @@
 # CS2 Demo Data and Analytics tool
 
-### A tool to explore the awpy library
 ## WARNING: Python 3.13 REQUIRED or awpy gets ANGRY ( ｡ •̀ ᴖ •́ ｡)
 
 A small CLI Demo parsing utility built on awpy.
@@ -12,8 +11,13 @@ Parses demos with typed error handling. Stores full match stats (kills, deaths, 
 ```
 py install 3.13 #IF NEEDED
 py -3.13 -m venv .venv
+source .venv/Scripts/activate
 pip install -r requirements.txt
 ```
+
+## To Use
+
+`python main.py --help`
 
 ## Example
 
@@ -39,6 +43,12 @@ molodoy    12   14    4  56.52      0.99   80.95
 yuurih     10   15    7  68.43      0.87   71.43
 KSCERATO   10   13    2  47.95      0.79   66.67
 ```
+
+`python main.py DEMOS/match.dem --export json`
+
+Will export a json file containing player stats (See example.json)
+
+## TODOs
 
 - TODO: Add support for tracking stats regarding clutches and grenades
 
