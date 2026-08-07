@@ -1,9 +1,16 @@
 """Compute per-player statistics from an awpy parsed CS2 demo"""
-
+from collections import defaultdict
 import polars as pl
 from awpy import stats as awpy_stats
 
 from cs2demo.models import PlayerData
+
+def _get_canonical_names(ticks: pl.DataFrame) -> dict[int, str]:
+    """Return each steamid's earliest-seen display name.
+
+    """
+    first_seen_df = ticks.sort("tick").group_by("steamid").first()
+    return dict(first_seen_df.select("steamid", "name").rows())
 
 
 def _get_coach_steamids(ticks: pl.DataFrame, threshold: float = 0.5) -> set[int]:
@@ -23,7 +30,6 @@ def _get_coach_steamids(ticks: pl.DataFrame, threshold: float = 0.5) -> set[int]
     return set(coaches["steamid"])
 
 
-
 def _get_start_sides(ticks: pl.DataFrame) -> dict[int, str]:
     """Return each steamid's 'side' value during the first round.
 
@@ -32,7 +38,6 @@ def _get_start_sides(ticks: pl.DataFrame) -> dict[int, str]:
     first_round_df = ticks.filter(pl.col("round_num") == 1).sort("tick")
     first_player_df = first_round_df.group_by("steamid").first()
     return dict(first_player_df.select("steamid", "side").rows())
-
 
 
 def _get_kill_counts(kills: pl.DataFrame) -> dict[int, int]:
@@ -67,13 +72,22 @@ def _get_assist_counts(kills: pl.DataFrame) -> dict[int, int]:
     return dict(assist_count_df.select("assister_steamid", "assists").rows())
 
 def _get_opening_duels(kills: pl.DataFrame) -> tuple[dict[int, list[int]], dict[int, list[int]]]:
-    """Return (rounds_won, rounds_lost) dicts keyed by steamid.
+    """Return (duels_won, duels_lost) dicts keyed by steamid.
 
     An opening duel is the first kill of each round, by tick. Get one
     row per round_num (sort by tick, group_by round_num, take first)
     before looping, rather than scanning every kill per round.
     """
-    ...
+    opening_duels_df = kills.sort("tick").group_by("round_num").first().sort("round_num").select("attacker_steamid","victim_steamid","round_num")
+
+    duels_won = defaultdict(list)
+    duels_lost = defaultdict(list)
+
+    for row in opening_duels_df.iter_rows(named=True):
+        duels_won[row["attacker_steamid"]].append(row["round_num"])
+        duels_lost[row["victim_steamid"]].append(row["round_num"])
+
+    return (dict(duels_won), dict(duels_lost))
 
 
 def build_scoreboard(dem) -> list[PlayerData]:
@@ -84,5 +98,36 @@ def build_scoreboard(dem) -> list[PlayerData]:
     awpy_stats.kast(dem), and merges with all the lookups above,
     keyed by steamid throughout.
     """
-    ...
+    adr_data = awpy_stats.adr(dem).filter(pl.col("side") == "all")
+    dmg_lookup = dict(adr_data.select("steamid", "dmg").rows())
+    rounds_lookup = dict(adr_data.select("steamid", "n_rounds").rows())
 
+    rating_data = awpy_stats.rating(dem).filter(pl.col("side") == "all")
+    rating_lookup = dict(rating_data.select("steamid", "rating").rows())
+
+    kast_data = awpy_stats.kast(dem).filter(pl.col("side") == "all")
+    kast_lookup = dict(kast_data.select("steamid", "kast").rows())
+
+    name_lookup = _get_canonical_names(dem.ticks)
+    start_side_lookup = _get_start_sides(dem.ticks)
+    coach_ids = _get_coach_steamids(dem.ticks)
+
+    kills_lookup = _get_kill_counts(dem.kills)
+    deaths_lookup = _get_death_counts(dem.kills)
+    assists_lookup = _get_assist_counts(dem.kills)
+
+    rounds_openers_won_lookup, rounds_openers_lost_lookup = _get_opening_duels(dem.kills)
+
+    ticks_steamids = set(name_lookup.keys())
+    print(ticks_steamids - set(dmg_lookup))
+    print(ticks_steamids - set(rating_lookup))
+    print(ticks_steamids - set(kast_lookup))
+
+from cs2demo.parser import load_demo
+
+def main():
+    dem = load_demo("DEMOS/aura.dem")
+    print("loaded aura dem")
+    build_scoreboard(dem)
+
+main()
