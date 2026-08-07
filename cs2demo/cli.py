@@ -1,9 +1,13 @@
 from cs2demo.parser import load_demo
 from cs2demo.stats import build_scoreboard
 from cs2demo.models import PlayerData
+import cs2demo.export as export
+
+from pathlib import Path
 from tabulate import tabulate
 import argparse
 import sys
+import time
 
 SORT_FIELDS = {
     "kills": "kills",
@@ -21,8 +25,9 @@ def build_parser():
     parser.add_argument("demo_path", help="Location of .dem file to analyze")
     parser.add_argument(
         "--export",
+        nargs="+",
         choices=["csv", "json"],
-        help="Exports a scoreboard as a selected filetype rather than printing it"
+        help="Exports a scoreboard as one or more formats"
     )
     parser.add_argument(
         "--show-coaches",
@@ -87,28 +92,46 @@ def _print_flat_scoreboard(players, args):
     sort_key = SORT_FIELDS[args.sort or "kills"]
     visible = [p for p in players if not p.is_coach or args.show_coaches]
     sorted_players = sorted(visible, key=lambda p: getattr(p, sort_key), reverse=True)
-    if args.top != None:
-        sorted_players = sorted_players[(-args.top):]
+    if args.top is not None:
+        sorted_players = sorted_players[:args.top]
 
     print(tabulate(_to_table_rows(sorted_players), headers="keys", floatfmt=".2f"))
 
 
-def _export_scoreboard(players, export_format, demo_path):
+def _export_scoreboard(players, export_formats, demo_path):
     """Write every player (coaches included, no sort/top applied) to
     CSV or JSON, filename derived from demo_path's stem.
     """
-    ...
+    records = [p.to_dict() for p in players]
+
+    export_dir = Path("exports")
+    export_dir.mkdir(exist_ok=True)
+
+    for export_format in export_formats:
+        output_path = export_dir / f"{Path(demo_path).stem}.{export_format}"
+        if export_format == "csv":
+            export.to_csv(records, output_path)
+        else:
+            export.to_json(records, output_path) 
+        print(f"Exported to {output_path}")
+         
 
 def main():
     parser = build_parser()
     args = parser.parse_args()
 
+    print(f"Attempting to parse demo at {args.demo_path}...")
+    start_time = time.perf_counter()
     try:
         dem = load_demo(args.demo_path)
     except (ValueError, FileNotFoundError, RuntimeError) as e:
         sys.exit(f"Error: {e}")
 
+    end_time = time.perf_counter()
+    elapsed_time = end_time - start_time
     players = build_scoreboard(dem)
+    print(f"Sucessfully parsed demo in {elapsed_time:.4f} seconds")
+
 
     if args.export:
         _export_scoreboard(players, args.export, args.demo_path)
