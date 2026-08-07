@@ -38,6 +38,7 @@ class PlayerData:
     def openers_attempted(self) -> int:
         return self.openers_won + self.openers_lost
 
+
     def to_dict(self) -> dict:
         data = asdict(self)
         data["openers_won"] = self.openers_won

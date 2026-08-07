@@ -118,16 +118,37 @@ def build_scoreboard(dem) -> list[PlayerData]:
 
     rounds_openers_won_lookup, rounds_openers_lost_lookup = _get_opening_duels(dem.kills)
 
-    ticks_steamids = set(name_lookup.keys())
-    print(ticks_steamids - set(dmg_lookup))
-    print(ticks_steamids - set(rating_lookup))
-    print(ticks_steamids - set(kast_lookup))
+    scoreboard = []
 
-from cs2demo.parser import load_demo
+    for steamid in name_lookup:
+        player = PlayerData(
+            name = name_lookup[steamid],
+            steamid = steamid,
+            start_side = start_side_lookup[steamid],
+            is_coach = steamid in coach_ids,
+            kills = kills_lookup.get(steamid, 0),
+            assists = assists_lookup.get(steamid, 0),
+            deaths = deaths_lookup.get(steamid, 0),
+            total_dmg = dmg_lookup[steamid],
+            rounds_played = rounds_lookup[steamid],
+            not_hltv_rating = rating_lookup.get(steamid, 0.0),
+            kast = kast_lookup[steamid],
+            rounds_openers_won = rounds_openers_won_lookup.get(steamid, []),
+            rounds_openers_lost = rounds_openers_lost_lookup.get(steamid, [])
+        )
+        scoreboard.append(player)
+
+    return scoreboard
+
 
 def main():
-    dem = load_demo("DEMOS/aura.dem")
-    print("loaded aura dem")
-    build_scoreboard(dem)
+    pass
+    # dem = load_demo("DEMOS/aura.dem")
+    # print("loaded aura dem")
+    # sb = build_scoreboard(dem)
+    # for player in sb:
+    #     print(player)
+    #     print(player.adr)
 
-main()
+if __name__ == "__main__":
+    main()

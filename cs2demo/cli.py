@@ -1,4 +1,4 @@
-from cs2demo.parser import load_demo #type: ignore 
+from cs2demo.parser import load_demo
 
 def main():
     print("Imported load_demo sucessfuly!")
