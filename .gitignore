@@ -31,3 +31,6 @@ Thumbs.db
 # CS2 Demo files
 DEMOS/
 *.dem
+
+# Data Output
+exports/
